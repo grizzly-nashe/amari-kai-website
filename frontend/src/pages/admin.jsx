@@ -5,6 +5,12 @@ const TOKEN_KEY = 'amarikai_token';
 const NAME_KEY = 'amarikai_admin_name';
 const STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost', 'No Response'];
 const CLOSED_STATUSES = ['Won', 'Lost', 'No Response'];
+const STALE_AFTER_DAYS = 7; // active inquiries older than this turn orange
+
+const daysSince = (isoDate) =>
+  Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 86400000));
+
+const ageLabel = (days) => (days === 0 ? 'Today' : days === 1 ? '1 day ago' : `${days} days ago`);
 
 const storage = {
   get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
@@ -401,7 +407,18 @@ export default function Admin() {
                 <tbody>
                   {visibleInquiries.map((q) => (
                     <tr key={q.id} style={{ borderBottom: '1px solid #eee', verticalAlign: 'top' }}>
-                      <td style={{ padding: '1rem', color: 'var(--text-light)', fontSize: '0.9rem' }}>{new Date(q.created_at).toLocaleDateString()}</td>
+                      <td style={{ padding: '1rem', color: 'var(--text-light)', fontSize: '0.9rem' }}>
+                        {new Date(q.created_at).toLocaleDateString()}
+                        {!isClosed(q) && (() => {
+                          const days = daysSince(q.created_at);
+                          const stale = days > STALE_AFTER_DAYS;
+                          return (
+                            <div style={{ fontSize: '0.8rem', marginTop: '0.2rem', color: stale ? '#c2410c' : '#999', fontWeight: stale ? 700 : 400 }}>
+                              {ageLabel(days)}{stale ? ' ⚠' : ''}
+                            </div>
+                          );
+                        })()}
+                      </td>
                       <td style={{ padding: '1rem', fontWeight: '600' }}>{q.first_name} {q.last_name}<br /><span style={{ fontSize: '0.8rem', color: 'var(--text-light)' }}>{q.address}</span></td>
                       <td style={{ padding: '1rem', fontSize: '0.9rem' }}><div>✉️ {q.email}</div><div>📞 {q.phone}</div></td>
                       <td style={{ padding: '1rem' }}>{q.service}</td>
