@@ -354,13 +354,13 @@ export default function Admin() {
       </aside>
 
       <main style={{ flex: 1, padding: '3rem', minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
           <h1 style={{ color: 'var(--primary)' }}>{activeTab === 'inquiries' ? 'Client Inquiries & Emails' : 'Manage Projects'}</h1>
 
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <div style={{ textAlign: 'center', minWidth: '150px' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.2rem' }}>Admin</div>
-              <div style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--primary)' }}>{adminName}</div>
+              <div style={{ fontSize: '1rem', color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.2rem' }}>Admin</div>
+              <div style={{ fontSize: '2rem', lineHeight: 1.2, fontWeight: '700', color: 'var(--primary)' }}>{adminName}</div>
             </div>
           </div>
         </div>
