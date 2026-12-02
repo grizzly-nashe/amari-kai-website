@@ -85,7 +85,7 @@ const uploadImage = (req, res, next) => {
 // ---------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------
-const STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
+const STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost', 'No Response'];
 
 const clean = (value, max) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';

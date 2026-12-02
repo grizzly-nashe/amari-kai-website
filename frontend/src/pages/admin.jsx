@@ -3,7 +3,8 @@ import { API } from '../config';
 
 const TOKEN_KEY = 'amarikai_token';
 const NAME_KEY = 'amarikai_admin_name';
-const STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
+const STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost', 'No Response'];
+const CLOSED_STATUSES = ['Won', 'Lost', 'No Response'];
 
 const storage = {
   get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
@@ -63,6 +64,12 @@ export default function Admin() {
   const [imageFile, setImageFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
+
+  const [inquiryView, setInquiryView] = useState('active'); // 'active' | 'closed'
+  const [notice, setNotice] = useState(null);
+  const noticeTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
   const logout = useCallback(() => {
     storage.remove(TOKEN_KEY);
@@ -152,6 +159,8 @@ export default function Admin() {
 
   const handleStatusChange = async (id, status) => {
     const previous = inquiries;
+    const target = inquiries.find((q) => q.id === id);
+    const previousStatus = target ? target.status : 'New';
     setInquiries((list) => list.map((q) => (q.id === id ? { ...q, status } : q)));
     try {
       const res = await authFetch(`/api/admin/inquiries/${id}/status`, {
@@ -161,6 +170,17 @@ export default function Admin() {
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.message || 'Update failed');
+
+      if (CLOSED_STATUSES.includes(status) && !CLOSED_STATUSES.includes(previousStatus)) {
+        clearTimeout(noticeTimer.current);
+        setNotice({
+          id,
+          previousStatus,
+          status,
+          name: target ? `${target.first_name} ${target.last_name}` : 'Inquiry',
+        });
+        noticeTimer.current = setTimeout(() => setNotice(null), 8000);
+      }
     } catch (err) {
       if (err.message !== 'Session expired') {
         setInquiries(previous);
@@ -218,6 +238,36 @@ export default function Admin() {
       if (error.message !== 'Session expired') alert('Could not connect to server.');
     }
   };
+
+  // Asks first when an inquiry is about to move to Won / Lost (the Closed tab)
+  const requestStatusChange = (q, status) => {
+    if (CLOSED_STATUSES.includes(status) && !CLOSED_STATUSES.includes(q.status)) {
+      const ok = window.confirm(
+        `Mark ${q.first_name} ${q.last_name}'s inquiry as ${status}?\n\nIt will move to the Closed tab. You can reopen it from there at any time.`
+      );
+      if (!ok) return;
+    }
+    handleStatusChange(q.id, status);
+  };
+
+  const undoClose = () => {
+    if (!notice) return;
+    clearTimeout(noticeTimer.current);
+    const { id, previousStatus } = notice;
+    setNotice(null);
+    handleStatusChange(id, previousStatus);
+  };
+
+  const isClosed = (q) => CLOSED_STATUSES.includes(q.status);
+  const activeCount = inquiries.filter((q) => !isClosed(q)).length;
+  const closedCount = inquiries.length - activeCount;
+  const visibleInquiries = inquiries.filter((q) => (inquiryView === 'closed' ? isClosed(q) : !isClosed(q)));
+  const emptyText =
+    inquiries.length === 0
+      ? 'No inquiries yet.'
+      : inquiryView === 'closed'
+        ? 'No closed inquiries yet.'
+        : 'No active inquiries. Won, Lost and No Response ones are in the Closed tab.';
 
   if (!loggedIn) {
     return (
@@ -310,11 +360,32 @@ export default function Admin() {
         </div>
 
         {activeTab === 'inquiries' && (
+          <>
+          {notice && (
+            <div style={{ background: '#ecfdf5', border: '1px solid #6ee7b7', color: '#065f46', padding: '0.8rem 1rem', borderRadius: '6px', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+              <span>{notice.name} marked {notice.status} and moved to Closed.</span>
+              <button type="button" onClick={undoClose} style={{ background: 'none', border: 'none', color: '#065f46', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>Undo</button>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            {[['active', `Active (${activeCount})`], ['closed', `Closed (${closedCount})`]].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setInquiryView(key)}
+                style={{ padding: '0.6rem 1.2rem', borderRadius: '30px', border: '1px solid var(--accent)', cursor: 'pointer', fontWeight: 600, background: inquiryView === key ? 'var(--accent)' : 'white', color: inquiryView === key ? 'white' : 'var(--accent)' }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflowX: 'auto' }}>
             {loading ? (
               <div style={{ padding: '3rem', textAlign: 'center' }}>Loading data...</div>
-            ) : inquiries.length === 0 ? (
-              <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-light)' }}>No inquiries yet.</div>
+            ) : visibleInquiries.length === 0 ? (
+              <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-light)' }}>{emptyText}</div>
             ) : (
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
@@ -328,7 +399,7 @@ export default function Admin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {inquiries.map((q) => (
+                  {visibleInquiries.map((q) => (
                     <tr key={q.id} style={{ borderBottom: '1px solid #eee', verticalAlign: 'top' }}>
                       <td style={{ padding: '1rem', color: 'var(--text-light)', fontSize: '0.9rem' }}>{new Date(q.created_at).toLocaleDateString()}</td>
                       <td style={{ padding: '1rem', fontWeight: '600' }}>{q.first_name} {q.last_name}<br /><span style={{ fontSize: '0.8rem', color: 'var(--text-light)' }}>{q.address}</span></td>
@@ -338,7 +409,7 @@ export default function Admin() {
                       <td style={{ padding: '1rem' }}>
                         <select
                           value={q.status || 'New'}
-                          onChange={(e) => handleStatusChange(q.id, e.target.value)}
+                          onChange={(e) => requestStatusChange(q, e.target.value)}
                           style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc' }}
                         >
                           {STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
@@ -350,6 +421,7 @@ export default function Admin() {
               </table>
             )}
           </div>
+          </>
         )}
 
         {activeTab === 'projects' && (
