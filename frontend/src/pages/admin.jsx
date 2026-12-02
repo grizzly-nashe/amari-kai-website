@@ -277,7 +277,7 @@ export default function Admin() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-light)' }}>
-      <aside style={{ width: '260px', background: 'var(--primary)', color: 'white', padding: '2rem 1rem', display: 'flex', flexDirection: 'column' }}>
+      <aside style={{ width: '260px', flexShrink: 0, position: 'sticky', top: 0, height: '100vh', alignSelf: 'flex-start', overflowY: 'auto', background: 'var(--primary)', color: 'white', padding: '2rem 1rem', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '3rem' }}>
           <img src="/logo.png" alt="Logo" style={{ height: '110px', width: '110px', objectFit: 'cover', borderRadius: '50%', backgroundColor: 'white', padding: '6px', border: '4px solid var(--accent)' }} />
         </div>
