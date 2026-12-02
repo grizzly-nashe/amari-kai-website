@@ -1,10 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { API } from '../config';
 
 export default function Home() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [projects, setProjects] = useState([]);
+
+  // Carousel arrows
+  const carouselRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateArrows = useCallback(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateArrows();
+    window.addEventListener('resize', updateArrows);
+    return () => window.removeEventListener('resize', updateArrows);
+  }, [projects, updateArrows]);
+
+  const scrollCarousel = (direction) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * Math.max(el.clientWidth * 0.8, 300), behavior: 'smooth' });
+  };
+
+  const arrowStyle = (side) => ({
+    position: 'absolute',
+    top: 'calc(50% - 1rem)',
+    transform: 'translateY(-50%)',
+    [side]: '0.75rem',
+    zIndex: 5,
+    width: '48px',
+    height: '48px',
+    borderRadius: '50%',
+    border: 'none',
+    background: 'white',
+    color: 'var(--primary)',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  });
 
   const [formData, setFormData] = useState({
     firstName: '', lastName: '', email: '', phone: '', address: '', service: 'Construction', message: ''
@@ -87,7 +130,8 @@ export default function Home() {
           <p className="projects-subtitle">A visual portfolio of durability, precision, and superior design.</p>
         </div>
 
-        <div className="carousel-container">
+        <div style={{ position: 'relative' }}>
+        <div className="carousel-container" ref={carouselRef} onScroll={updateArrows}>
           {projects.length === 0 ? (
             <div style={{ color: 'white', textAlign: 'center', width: '100%', padding: '2rem' }}>
               Our latest projects are coming soon.
@@ -103,6 +147,18 @@ export default function Home() {
               </div>
             ))
           )}
+        </div>
+
+        {canScrollLeft && (
+          <button type="button" aria-label="Previous projects" onClick={() => scrollCarousel(-1)} style={arrowStyle('left')}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+          </button>
+        )}
+        {canScrollRight && (
+          <button type="button" aria-label="Next projects" onClick={() => scrollCarousel(1)} style={arrowStyle('right')}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+          </button>
+        )}
         </div>
       </section>
 
