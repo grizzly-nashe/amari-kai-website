@@ -89,9 +89,9 @@ export default function Home() {
   };
 
   const services = [
-    { title: "Construction", desc: "Ground-up commercial builds, residential homes, and full renovations. We manage the project from foundation to finish.", img: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&q=80" },
-    { title: "Engineering", desc: "Structural assessments, site planning, and professional engineering sign-offs for new builds and complex renovations.", img: "https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&q=80" },
-    { title: "Plumbing", desc: "From rapid-response emergency leak repairs to full pipe replacements. We handle residential and commercial plumbing.", img: "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&q=80" }
+    { title: "Construction", desc: "Ground-up commercial builds, residential homes, and full renovations. We manage the project from foundation to finish.", img: "https://res.cloudinary.com/jwzp7lyo/image/upload/v1796208993/construction.jpg" },
+    { title: "Engineering", desc: "Structural assessments, site planning, and professional engineering sign-offs for new builds and complex renovations.", img: "https://res.cloudinary.com/jwzp7lyo/image/upload/v1796208993/engineering.jpg" },
+    { title: "Plumbing", desc: "From rapid-response emergency leak repairs to full pipe replacements. We handle residential and commercial plumbing.", img: "https://res.cloudinary.com/jwzp7lyo/image/upload/v1796208993/plumbing.jpg" }
   ];
 
   return (
